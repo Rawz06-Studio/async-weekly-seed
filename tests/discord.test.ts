@@ -16,6 +16,7 @@ describe('discord', () => {
     const payload = buildSeedEmbed({
       leaderboardName: 'Weekly',
       preset: 'seed_tot',
+      color: 'purple',
       nextRotation: new Date('2026-12-23T19:00:00Z'),
       appUrl: 'https://example.test',
       now,

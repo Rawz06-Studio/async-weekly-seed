@@ -1,4 +1,4 @@
-import { presetInfo } from '../../shared/utils/presets'
+import { presetColor, presetLabel } from '../../shared/utils/presets'
 import type { Fetcher } from './seed-api'
 
 /**
@@ -16,12 +16,17 @@ export function parseList(raw: unknown): string[] {
 export function buildSeedEmbed(input: {
   leaderboardName: string
   preset: string
+  /** Colour name of the preset (see PRESET_COLORS) */
+  color?: string | null
   nextRotation: Date | null
   appUrl?: string
   now?: Date
 }) {
-  const { leaderboardName, preset, nextRotation, appUrl, now = new Date() } = input
-  const info = presetInfo(preset)
+  const { leaderboardName, preset, color, nextRotation, appUrl, now = new Date() } = input
+  const info = {
+    label: presetLabel(preset),
+    discordColor: presetColor(color).discordColor,
+  }
   const ts = (d: Date) => `<t:${Math.floor(d.getTime() / 1000)}:F>`
 
   const fields = [

@@ -8,6 +8,27 @@ const toast = useToast()
 const { data, refresh } = await useFetch<AdminLeaderboardDto[]>('/api/admin/leaderboards')
 
 const busy = ref<string | null>(null)
+const tab = ref('leaderboards')
+const tabs = [
+  {
+    label: 'Leaderboards',
+    value: 'leaderboards',
+    icon: 'i-lucide-trophy',
+    slot: 'leaderboards' as const,
+  },
+  {
+    label: 'Presets',
+    value: 'presets',
+    icon: 'i-lucide-scroll-text',
+    slot: 'presets' as const,
+  },
+]
+
+function managePresets() {
+  creating.value = false
+  editing.value = null
+  tab.value = 'presets'
+}
 const creating = ref(false)
 const editing = ref<AdminLeaderboardDto | null>(null)
 const confirmRotate = ref<AdminLeaderboardDto | null>(null)
@@ -98,108 +119,134 @@ async function save(body: { name: string; presetWeights: Record<string, number> 
   <div>
     <PageTitle title="Admin" description="Leaderboards, rotations & moderation" />
 
-    <div class="mb-6 flex justify-end">
-      <UButton icon="i-lucide-plus" label="New leaderboard" @click="creating = true" />
-    </div>
-
-    <div class="space-y-6">
-      <AppCard v-for="lb in data" :key="lb.id">
-        <template #header>
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <h2 class="font-display text-xl font-bold text-highlighted">
-                {{ lb.name }}
-              </h2>
-              <UBadge
-                :color="lb.isActive ? 'success' : 'neutral'"
-                variant="subtle"
-                :label="lb.isActive ? 'Visible' : 'Hidden'"
-              />
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <UButton
-                icon="i-lucide-refresh-cw"
-                label="Generate new seed"
-                :loading="busy === `rotate-${lb.id}`"
-                :disabled="!lb.isActive"
-                @click="confirmRotate = lb"
-              />
-              <UButton
-                icon="i-lucide-pencil"
-                label="Edit"
-                color="neutral"
-                variant="outline"
-                @click="editing = lb"
-              />
-              <UButton
-                :icon="lb.isActive ? 'i-lucide-eye-off' : 'i-lucide-eye'"
-                :label="lb.isActive ? 'Hide' : 'Show'"
-                color="neutral"
-                variant="outline"
-                :loading="busy === `toggle-${lb.id}`"
-                @click="toggle(lb)"
-              />
-            </div>
-          </div>
-        </template>
-
-        <div class="grid gap-8 lg:grid-cols-[1fr_2fr]">
-          <div>
-            <div class="mb-3 flex items-center justify-between">
-              <SectionTitle class="mb-0">Upcoming queue</SectionTitle>
-              <UButton
-                icon="i-lucide-dices"
-                label="Redraw"
-                size="xs"
-                color="neutral"
-                variant="ghost"
-                :loading="busy === `queue-${lb.id}`"
-                @click="resetQueue(lb)"
-              />
-            </div>
-            <ol class="space-y-2">
-              <li
-                v-for="(preset, i) in lb.queue"
-                :key="i"
-                class="flex items-center gap-3"
-              >
-                <span class="w-5 font-mono text-xs text-muted">{{ i + 1 }}.</span>
-                <PresetBadge :preset="preset" size="sm" />
-              </li>
-              <li v-if="!lb.queue.length" class="text-sm italic text-muted">
-                Empty queue
-              </li>
-            </ol>
-          </div>
-
-          <div>
-            <SectionTitle>Current seed</SectionTitle>
-            <template v-if="lb.currentSeed">
-              <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">
-                <PresetBadge :preset="lb.currentSeed.preset" size="sm" />
-                <span>#{{ lb.currentSeed.id }}</span>
-                <span>v{{ lb.currentSeed.version }}</span>
-                <span>{{ formatDateTime(lb.currentSeed.createdAt) }}</span>
-                <ULink :to="lb.currentSeed.seedUrl" target="_blank" class="text-primary"
-                  >Seed link ↗</ULink
-                >
-              </div>
-              <StandingsTable
-                :scores="lb.currentSeed.scores"
-                deletable
-                show-submitted
-                @delete="deleteScore"
-              />
-            </template>
-            <p v-else class="text-sm italic text-muted">No open seed — generate one.</p>
-          </div>
+    <UTabs
+      v-model="tab"
+      :items="tabs"
+      variant="link"
+      :ui="{ list: 'mb-6', trigger: 'font-display text-xs tracking-widest uppercase' }"
+    >
+      <template #leaderboards>
+        <div class="mb-6 flex justify-end">
+          <UButton
+            icon="i-lucide-plus"
+            label="New leaderboard"
+            @click="creating = true"
+          />
         </div>
-      </AppCard>
-    </div>
+
+        <div class="space-y-6">
+          <AppCard v-for="lb in data" :key="lb.id">
+            <template #header>
+              <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <h2 class="font-display text-xl font-bold text-highlighted">
+                    {{ lb.name }}
+                  </h2>
+                  <UBadge
+                    :color="lb.isActive ? 'success' : 'neutral'"
+                    variant="subtle"
+                    :label="lb.isActive ? 'Visible' : 'Hidden'"
+                  />
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <UButton
+                    icon="i-lucide-refresh-cw"
+                    label="Generate new seed"
+                    :loading="busy === `rotate-${lb.id}`"
+                    :disabled="!lb.isActive"
+                    @click="confirmRotate = lb"
+                  />
+                  <UButton
+                    icon="i-lucide-pencil"
+                    label="Edit"
+                    color="neutral"
+                    variant="outline"
+                    @click="editing = lb"
+                  />
+                  <UButton
+                    :icon="lb.isActive ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+                    :label="lb.isActive ? 'Hide' : 'Show'"
+                    color="neutral"
+                    variant="outline"
+                    :loading="busy === `toggle-${lb.id}`"
+                    @click="toggle(lb)"
+                  />
+                </div>
+              </div>
+            </template>
+
+            <div class="grid gap-8 lg:grid-cols-[1fr_2fr]">
+              <div>
+                <div class="mb-3 flex items-center justify-between">
+                  <SectionTitle class="mb-0">Upcoming queue</SectionTitle>
+                  <UButton
+                    icon="i-lucide-dices"
+                    label="Redraw"
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    :loading="busy === `queue-${lb.id}`"
+                    @click="resetQueue(lb)"
+                  />
+                </div>
+                <ol class="space-y-2">
+                  <li
+                    v-for="(preset, i) in lb.queue"
+                    :key="i"
+                    class="flex items-center gap-3"
+                  >
+                    <span class="w-5 font-mono text-xs text-muted">{{ i + 1 }}.</span>
+                    <PresetBadge :preset="preset" size="sm" />
+                  </li>
+                  <li v-if="!lb.queue.length" class="text-sm italic text-muted">
+                    Empty queue
+                  </li>
+                </ol>
+              </div>
+
+              <div>
+                <SectionTitle>Current seed</SectionTitle>
+                <template v-if="lb.currentSeed">
+                  <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">
+                    <PresetBadge :preset="lb.currentSeed.preset" size="sm" />
+                    <span>#{{ lb.currentSeed.id }}</span>
+                    <span>v{{ lb.currentSeed.version }}</span>
+                    <span>{{ formatDateTime(lb.currentSeed.createdAt) }}</span>
+                    <ULink
+                      :to="lb.currentSeed.seedUrl"
+                      target="_blank"
+                      class="text-primary"
+                      >Seed link ↗</ULink
+                    >
+                  </div>
+                  <StandingsTable
+                    :scores="lb.currentSeed.scores"
+                    deletable
+                    show-submitted
+                    @delete="deleteScore"
+                  />
+                </template>
+                <p v-else class="text-sm italic text-muted">
+                  No open seed — generate one.
+                </p>
+              </div>
+            </div>
+          </AppCard>
+        </div>
+      </template>
+
+      <template #presets>
+        <PresetsManager @changed="refresh()" />
+      </template>
+    </UTabs>
 
     <UModal v-model:open="creating" title="New leaderboard">
       <template #body>
-        <LeaderboardForm submit-label="Create" @submit="create" />
+        <LeaderboardForm
+          submit-label="Create"
+          @submit="create"
+          @manage-presets="managePresets"
+        />
       </template>
     </UModal>
 
@@ -214,6 +261,7 @@ async function save(body: { name: string; presetWeights: Record<string, number> 
           :initial="{ name: editing.name, presetWeights: editing.presetWeights }"
           submit-label="Save"
           @submit="save"
+          @manage-presets="managePresets"
         />
         <p class="mt-4 text-xs text-muted">
           Changing weights does not touch the existing queue — use “Redraw” afterwards if

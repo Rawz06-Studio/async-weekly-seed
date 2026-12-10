@@ -1,8 +1,13 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
-import { DEFAULT_PRESET_WEIGHTS, presetInfo } from '../../shared/utils/presets'
+import {
+  DEFAULT_PRESET_WEIGHTS,
+  effectiveWeights,
+  presetLabel,
+} from '../../shared/utils/presets'
 import type { LeaderboardRulesetsDto } from '../../shared/types'
 import type { Database } from '../database'
-import { leaderboards, presetQueue, type Leaderboard } from '../database/schema'
+import { leaderboards, presetQueue, presets, type Leaderboard } from '../database/schema'
+import { ServiceError } from './errors'
 
 export type RandomFn = () => number
 
@@ -19,6 +24,21 @@ export function weightedRandom(
     roll -= weight
   }
   return entries[entries.length - 1]![0]
+}
+
+/** The leaderboard's weights restricted to visible presets. */
+export async function drawableWeights(
+  db: Database,
+  lb: Leaderboard,
+): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ key: presets.key })
+    .from(presets)
+    .where(eq(presets.isActive, true))
+  return effectiveWeights(
+    lb.presetWeights,
+    rows.map((r) => r.key),
+  )
 }
 
 export function listActiveLeaderboards(db: Database): Promise<Leaderboard[]> {
@@ -108,10 +128,13 @@ export async function fillQueue(
     .where(eq(presetQueue.leaderboardId, lb.id))
   const missing = size - count
   if (missing <= 0) return 0
+  const weights = await drawableWeights(db, lb)
+  // Nothing visible to draw from: leave the queue short rather than fail
+  if (Object.keys(weights).length === 0) return 0
   await db.insert(presetQueue).values(
     Array.from({ length: missing }, () => ({
       leaderboardId: lb.id,
-      preset: weightedRandom(lb.presetWeights, random),
+      preset: weightedRandom(weights, random),
     })),
   )
   return missing
@@ -142,7 +165,11 @@ export async function peekNextPreset(
     .orderBy(asc(presetQueue.id))
     .limit(1)
   if (next) return { preset: next.preset, queueItemId: next.id }
-  return { preset: weightedRandom(lb.presetWeights, random), queueItemId: null }
+  const weights = await drawableWeights(db, lb)
+  if (Object.keys(weights).length === 0) {
+    throw new ServiceError(409, `No visible preset has a weight on "${lb.name}"`)
+  }
+  return { preset: weightedRandom(weights, random), queueItemId: null }
 }
 
 export async function consumeQueueItem(
@@ -159,23 +186,22 @@ export async function consumeQueueItem(
 
 export async function getRulesets(db: Database): Promise<LeaderboardRulesetsDto[]> {
   const lbs = await listActiveLeaderboards(db)
+  const visible = await db.select().from(presets).where(eq(presets.isActive, true))
+  const byKey = new Map(visible.map((p) => [p.key, p]))
   return lbs.map((lb) => {
-    const entries = Object.entries(lb.presetWeights).filter(([, w]) => w > 0)
+    const entries = Object.entries(effectiveWeights(lb.presetWeights, byKey.keys()))
     const total = entries.reduce((sum, [, w]) => sum + w, 0)
     return {
       id: lb.id,
       name: lb.name,
       rulesets: entries
-        .map(([key, weight]) => {
-          const info = presetInfo(key)
-          return {
-            key,
-            name: info.label,
-            weight,
-            probability: total ? Math.round((weight / total) * 100) : 0,
-            description: info.description,
-          }
-        })
+        .map(([key, weight]) => ({
+          key,
+          name: presetLabel(key),
+          weight,
+          probability: total ? Math.round((weight / total) * 100) : 0,
+          description: byKey.get(key)?.description || 'No description available.',
+        }))
         .sort((a, b) => b.weight - a.weight),
     }
   })

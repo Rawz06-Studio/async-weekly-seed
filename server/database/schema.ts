@@ -15,6 +15,17 @@ import type { FrancoOption } from '../../shared/types'
 const createdAt = () =>
   timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow()
 
+export const presets = pgTable('presets', {
+  /** e.g. `seed_s9`; also the path called on the seed API */
+  key: text('key').primaryKey(),
+  description: text('description').notNull().default(''),
+  /** Name of a colour from PRESET_COLORS */
+  color: text('color').notNull().default('sky'),
+  /** Hidden presets are never drawn and are left out of the leaderboard editor */
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: createdAt(),
+})
+
 export const leaderboards = pgTable('leaderboards', {
   id: serial('id').primaryKey(),
   name: text('name').notNull(),
@@ -106,6 +117,7 @@ export const presetQueueRelations = relations(presetQueue, ({ one }) => ({
   }),
 }))
 
+export type Preset = typeof presets.$inferSelect
 export type Leaderboard = typeof leaderboards.$inferSelect
 export type Seed = typeof seeds.$inferSelect
 export type Score = typeof scores.$inferSelect

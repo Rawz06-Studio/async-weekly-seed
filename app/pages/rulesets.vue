@@ -4,6 +4,7 @@ import type { LeaderboardRulesetsDto } from '#shared/types'
 useSeoMeta({ title: 'Rulesets — OoTR Async Weekly' })
 
 const { data } = await useFetch<LeaderboardRulesetsDto[]>('/api/rulesets')
+const { byKey } = usePresets()
 </script>
 
 <template>
@@ -41,7 +42,7 @@ const { data } = await useFetch<LeaderboardRulesetsDto[]>('/api/rulesets')
             <div class="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
               <div
                 class="h-full rounded-full transition-all duration-500"
-                :class="presetInfo(ruleset.key).barClass"
+                :class="presetColor(byKey.get(ruleset.key)?.color).barClass"
                 :style="{ width: `${ruleset.probability}%` }"
               />
             </div>
