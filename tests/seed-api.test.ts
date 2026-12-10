@@ -41,3 +41,25 @@ describe('requestSeed', () => {
     )
   })
 })
+
+describe('requestSeed network errors', () => {
+  it('reports the network cause', async () => {
+    const failing = async () => {
+      throw Object.assign(new TypeError('fetch failed'), {
+        cause: { code: 'ECONNREFUSED' },
+      })
+    }
+    await expect(requestSeed('https://api.test', 'seed_s9', failing)).rejects.toThrow(
+      'Seed API unreachable (https://api.test/seed_s9): ECONNREFUSED',
+    )
+  })
+
+  it('reports timeouts', async () => {
+    const failing = async () => {
+      throw Object.assign(new Error('aborted'), { name: 'TimeoutError' })
+    }
+    await expect(requestSeed('https://api.test', 'seed_s9', failing)).rejects.toThrow(
+      /within 120 s/,
+    )
+  })
+})

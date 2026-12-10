@@ -28,8 +28,24 @@ function assertSeedPayload(value: unknown): asserts value is SeedPayload {
   }
 }
 
+/** "fetch failed" alone says nothing: surface the network cause (ECONNREFUSED, timeout…). */
+function describeNetworkError(err: unknown): string {
+  const e = err as {
+    name?: string
+    message?: string
+    cause?: { code?: string; message?: string }
+  }
+  if (e?.name === 'TimeoutError') return 'no answer within 120 s'
+  return e?.cause?.code || e?.cause?.message || e?.message || String(err)
+}
+
 async function getJson(fetcher: Fetcher, url: string): Promise<unknown> {
-  const res = await fetcher(url, { signal: AbortSignal.timeout(120_000) })
+  let res: Response
+  try {
+    res = await fetcher(url, { signal: AbortSignal.timeout(120_000) })
+  } catch (err) {
+    throw new Error(`Seed API unreachable (${url}): ${describeNetworkError(err)}`, { cause: err })
+  }
   if (!res.ok) throw new Error(`Seed API responded with status ${res.status} (${url})`)
   return res.json()
 }

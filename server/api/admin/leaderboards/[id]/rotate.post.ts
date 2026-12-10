@@ -12,9 +12,8 @@ export default defineEventHandler(async (event) => {
     const seed = await rotateLeaderboard(deps, lb)
     return { seedId: seed.id, preset: seed.preset }
   } catch (err) {
-    throw createError({
-      statusCode: 502,
-      message: `Seed generation failed: ${err instanceof Error ? err.message : String(err)}`,
-    })
+    const message = err instanceof Error ? err.message : String(err)
+    console.error(`[admin] rotation of "${lb.name}" failed: ${message}`)
+    throw createError({ statusCode: 502, message: `Seed generation failed: ${message}` })
   }
 })
