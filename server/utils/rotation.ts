@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm'
+import { presets } from '../database/schema'
 import { buildSeedEmbed, parseList, postToWebhooks } from '../services/discord'
 import { nextRotation } from '../services/schedule'
 import type { RotationDeps } from '../services/seeds'
@@ -20,9 +22,14 @@ export function useRotationDeps(): RotationDeps {
         `[rotation] "${lb.name}" → seed #${seed.id} (${seed.preset}) ${seed.seedUrl}`,
       )
       if (webhooks.length === 0) return
+      const [preset] = await useDb()
+        .select({ color: presets.color })
+        .from(presets)
+        .where(eq(presets.key, seed.preset))
       const payload = buildSeedEmbed({
         leaderboardName: lb.name,
         preset: seed.preset,
+        color: preset?.color,
         nextRotation: useNextRotation(),
         appUrl: config.public.appUrl || undefined,
       })

@@ -78,3 +78,11 @@ export interface AdminLeaderboardDto {
   queue: string[]
   currentSeed: SeedWithScoresDto | null
 }
+
+export interface PresetDto {
+  key: string
+  label: string
+  description: string
+  color: string
+  isActive: boolean
+}

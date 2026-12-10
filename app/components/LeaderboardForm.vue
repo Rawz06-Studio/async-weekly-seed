@@ -7,24 +7,18 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   submit: [value: { name: string; presetWeights: Record<string, number> }]
+  managePresets: []
 }>()
 
-const knownPresets = Object.keys(PRESETS)
+const { active } = usePresets()
+const source = props.initial?.presetWeights ?? DEFAULT_PRESET_WEIGHTS
 
+// Only visible presets are editable; the server keeps the weights of hidden ones.
 const state = reactive({
   name: props.initial?.name ?? '',
   weights: Object.fromEntries(
-    [
-      ...new Set([
-        ...knownPresets,
-        ...Object.keys(props.initial?.presetWeights ?? DEFAULT_PRESET_WEIGHTS),
-      ]),
-    ].map((key) => [
-      key,
-      (props.initial?.presetWeights ?? DEFAULT_PRESET_WEIGHTS)[key] ?? 0,
-    ]),
+    active.value.map((p) => [p.key, source[p.key] ?? 0]),
   ) as Record<string, number>,
-  newPreset: '',
 })
 
 const schema = z.object({
@@ -41,20 +35,8 @@ const total = computed(() =>
   Object.values(state.weights).reduce((a, b) => a + (b || 0), 0),
 )
 
-function addPreset() {
-  const key = state.newPreset.trim().toLowerCase()
-  if (!/^seed_[a-z0-9_]+$/.test(key) || key in state.weights) return
-  state.weights[key] = 10
-  state.newPreset = ''
-}
-
 function onSubmit() {
-  emit('submit', {
-    name: state.name.trim(),
-    presetWeights: Object.fromEntries(
-      Object.entries(state.weights).filter(([, w]) => w > 0),
-    ),
-  })
+  emit('submit', { name: state.name.trim(), presetWeights: { ...state.weights } })
 }
 </script>
 
@@ -67,35 +49,35 @@ function onSubmit() {
     <UFormField
       name="weights"
       label="Preset weights"
-      help="Weight 0 removes the preset from the draw."
+      help="Weight 0 leaves the preset out of the draw."
     >
       <div class="space-y-2">
-        <div v-for="(_, key) in state.weights" :key="key" class="flex items-center gap-3">
-          <PresetBadge :preset="String(key)" class="w-36 justify-center" />
-          <UInputNumber v-model="state.weights[key]" :min="0" :step="5" class="w-32" />
+        <div v-for="preset in active" :key="preset.key" class="flex items-center gap-3">
+          <PresetBadge :preset="preset.key" class="w-36 justify-center" />
+          <UInputNumber
+            v-model="state.weights[preset.key]"
+            :min="0"
+            :step="5"
+            class="w-32"
+          />
           <span class="w-12 text-right font-mono text-xs text-muted">
-            {{ total ? Math.round(((state.weights[key] || 0) / total) * 100) : 0 }}%
+            {{
+              total ? Math.round(((state.weights[preset.key] || 0) / total) * 100) : 0
+            }}%
           </span>
         </div>
-        <div class="flex items-center gap-2 pt-2">
-          <UInput
-            v-model="state.newPreset"
-            placeholder="seed_new_preset"
-            class="w-56 font-mono"
-            @keydown.enter.prevent="addPreset"
-          />
-          <UButton
-            icon="i-lucide-plus"
-            label="Add preset"
-            color="neutral"
-            variant="outline"
-            @click="addPreset"
-          />
-        </div>
+        <p v-if="!active.length" class="text-sm italic text-muted">No visible preset.</p>
       </div>
     </UFormField>
 
-    <div class="flex justify-end">
+    <div class="flex items-center justify-between gap-2">
+      <UButton
+        label="Manage presets"
+        icon="i-lucide-settings-2"
+        color="neutral"
+        variant="link"
+        @click="emit('managePresets')"
+      />
       <UButton type="submit" :label="submitLabel" />
     </div>
   </UForm>
