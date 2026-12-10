@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { requestSeed } from '../server/services/seed-api'
+import { defaultApiPath, requestSeed } from '../server/services/seed-api'
 import { fakeSeedApi, jsonResponse } from './helpers'
 
 describe('requestSeed', () => {
-  it('calls /<preset> for regular presets', async () => {
+  it('builds the default path from the preset key', () => {
+    expect(defaultApiPath('seed_s10')).toBe('/api/seed/S10')
+    expect(defaultApiPath('seed_franco_easy')).toBe('/api/seed/FRANCO_EASY')
+  })
+
+  it('calls the base URL + path, whatever the slashes', async () => {
     const api = fakeSeedApi()
-    const seed = await requestSeed('https://api.test/', 'seed_s9', api)
-    expect(api.calls).toEqual(['https://api.test/seed_s9'])
+    const seed = await requestSeed('https://api.test/', '/api/seed/S10', api)
+    await requestSeed('https://api.test', 'api/seed/S9?x=1', api)
+    expect(api.calls).toEqual([
+      'https://api.test/api/seed/S10',
+      'https://api.test/api/seed/S9?x=1',
+    ])
     expect(seed).toMatchObject({
       version: '8.2',
       settings: { x: 1 },
@@ -14,10 +23,10 @@ describe('requestSeed', () => {
     })
   })
 
-  it('calls /franco?level= and keeps only the option fields', async () => {
+  it('reads tournament payloads ({ seed, options }) and keeps only the option fields', async () => {
     const api = fakeSeedApi()
-    const seed = await requestSeed('https://api.test', 'seed_franco_hard', api)
-    expect(api.calls).toEqual(['https://api.test/franco?level=hard'])
+    const seed = await requestSeed('https://api.test', '/api/seed/FRANCO_HARD', api)
+    expect(api.calls).toEqual(['https://api.test/api/seed/FRANCO_HARD'])
     expect(seed.francoOptions).toEqual([
       { label: 'Opt', description: 'Desc', settingsToApply: { a: 1 } },
     ])

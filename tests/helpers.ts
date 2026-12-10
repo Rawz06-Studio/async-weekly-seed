@@ -29,7 +29,7 @@ export function fakeSeedApi(): Fetcher & { calls: string[] } {
   const calls: string[] = []
   const fetcher = (async (url: string) => {
     calls.push(url)
-    if (url.includes('/franco')) {
+    if (url.includes('/FRANCO')) {
       return jsonResponse({
         seed: {
           seedUrl: `https://ootr.test/franco/${calls.length}`,

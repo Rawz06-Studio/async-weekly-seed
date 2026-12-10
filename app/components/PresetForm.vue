@@ -2,18 +2,32 @@
 import { z } from 'zod'
 import type { PresetDto } from '#shared/types'
 
+export interface PresetFormValue {
+  key: string
+  description: string
+  color: string
+  apiPath: string
+}
+
 const props = defineProps<{ preset?: PresetDto }>()
-const emit = defineEmits<{
-  submit: [value: { key: string; description: string; color: string }]
-}>()
+const emit = defineEmits<{ submit: [value: PresetFormValue] }>()
+
+const defaultPath = (key: string | null) => `/api/seed/${key ? presetLabel(key) : ''}`
 
 const state = reactive({
   key: props.preset?.label ?? '',
   description: props.preset?.description ?? '',
   color: props.preset?.color ?? DEFAULT_PRESET_COLOR,
+  apiPath: props.preset?.apiPath ?? '',
 })
 
 const normalizedKey = computed(() => normalizePresetKey(state.key))
+
+// New preset: the path follows the name until the admin edits it
+const pathTouched = ref(!!props.preset)
+watch(normalizedKey, (key) => {
+  if (!pathTouched.value) state.apiPath = defaultPath(key)
+})
 
 const schema = z.object({
   key: z
@@ -24,6 +38,11 @@ const schema = z.object({
     ),
   description: z.string().max(500),
   color: z.string(),
+  apiPath: z
+    .string()
+    .trim()
+    .max(200)
+    .regex(/^\/[\w\-./?=&%]*$/, 'Must start with / (e.g. /api/seed/S10)'),
 })
 
 const colorItems = PRESET_COLOR_NAMES.map((name) => ({ label: name, value: name }))
@@ -33,6 +52,7 @@ function onSubmit() {
     key: normalizedKey.value!,
     description: state.description.trim(),
     color: state.color,
+    apiPath: state.apiPath.trim(),
   })
 }
 </script>
@@ -43,11 +63,7 @@ function onSubmit() {
       name="key"
       label="Name"
       required
-      :help="
-        preset
-          ? 'The name cannot change: it is the path called on the seed API.'
-          : `Seed API path: /${normalizedKey ?? 'seed_…'}`
-      "
+      :help="preset ? 'The name cannot change once created.' : undefined"
     >
       <UInput
         v-model="state.key"
@@ -55,6 +71,20 @@ function onSubmit() {
         class="w-full font-mono"
         :disabled="!!preset"
         autofocus
+      />
+    </UFormField>
+
+    <UFormField
+      name="apiPath"
+      label="Seed API path"
+      required
+      help="Appended to NUXT_SEED_API_URL when a seed of this preset is generated."
+    >
+      <UInput
+        v-model="state.apiPath"
+        placeholder="/api/seed/S10"
+        class="w-full font-mono"
+        @update:model-value="pathTouched = true"
       />
     </UFormField>
 

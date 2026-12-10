@@ -1,4 +1,4 @@
-import { isFrancoPreset } from '../../shared/utils/presets'
+import { presetLabel } from '../../shared/utils/presets'
 import type { FrancoOption } from '../../shared/types'
 import { log, since } from './logger'
 
@@ -70,36 +70,44 @@ async function getJson(fetcher: Fetcher, url: string): Promise<unknown> {
 }
 
 /** Asks the seed generation API for a new seed of the given preset. */
+/** Default path of a preset on the seed API: `seed_s10` → `/api/seed/S10`. */
+export function defaultApiPath(preset: string): string {
+  return `/api/seed/${presetLabel(preset)}`
+}
+
+function isFrancoPayload(value: unknown): value is FrancoPayload {
+  const v = value as Partial<FrancoPayload> | null
+  return !!v && typeof v === 'object' && 'seed' in v && Array.isArray(v.options)
+}
+
+/**
+ * Asks the seed generation API for a new seed: GET `apiUrl` + `path`.
+ * Tournament presets answer `{ seed, options }` (drawn options), the others
+ * answer the seed directly: the payload shape decides, not the preset name.
+ */
 export async function requestSeed(
   apiUrl: string,
-  preset: string,
+  path: string,
   fetcher: Fetcher = fetch,
 ): Promise<GeneratedSeed> {
   if (!apiUrl) throw new Error('NUXT_SEED_API_URL is not configured')
-  const base = apiUrl.replace(/\/+$/, '')
+  const url = `${apiUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+  const data = await getJson(fetcher, url)
 
-  if (isFrancoPreset(preset)) {
-    const level = preset.replace('seed_franco_', '')
-    const data = (await getJson(
-      fetcher,
-      `${base}/franco?level=${encodeURIComponent(level)}`,
-    )) as FrancoPayload
-    assertSeedPayload(data?.seed)
+  if (isFrancoPayload(data)) {
+    assertSeedPayload(data.seed)
     return {
       seedUrl: data.seed.seedUrl,
       version: data.seed.version,
       settings: data.seed.usedSettings ?? null,
-      francoOptions: (data.options ?? []).map(
-        ({ label, description, settingsToApply }) => ({
-          label,
-          description,
-          settingsToApply,
-        }),
-      ),
+      francoOptions: data.options.map(({ label, description, settingsToApply }) => ({
+        label,
+        description,
+        settingsToApply,
+      })),
     }
   }
 
-  const data = await getJson(fetcher, `${base}/${encodeURIComponent(preset)}`)
   assertSeedPayload(data)
   return {
     seedUrl: data.seedUrl,

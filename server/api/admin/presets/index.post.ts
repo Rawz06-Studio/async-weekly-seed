@@ -12,6 +12,7 @@ const bodySchema = z.object({
     return key
   }),
   description: z.string().trim().max(500).default(''),
+  apiPath: apiPathSchema.optional(),
   color: presetColorSchema,
 })
 

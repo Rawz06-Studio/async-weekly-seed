@@ -8,6 +8,7 @@ import type {
 import type { Database } from '../database'
 import {
   leaderboards,
+  presets,
   scores,
   seeds,
   type Leaderboard,
@@ -23,7 +24,7 @@ import {
 } from './leaderboards'
 import { toSeedDto, toSeedWithScoresDto } from './mappers'
 import { errorMessage, log, since } from './logger'
-import { requestSeed, type Fetcher } from './seed-api'
+import { defaultApiPath, requestSeed, type Fetcher } from './seed-api'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -129,7 +130,12 @@ export async function rotateLeaderboard(
   log.rotation.info(
     `"${lb.name}": generating ${next.preset} (${next.queueItemId === null ? 'random draw, queue empty' : 'from queue'})`,
   )
-  const generated = await requestSeed(deps.seedApiUrl, next.preset, deps.fetcher)
+  const [preset] = await db
+    .select({ apiPath: presets.apiPath })
+    .from(presets)
+    .where(eq(presets.key, next.preset))
+  const path = preset?.apiPath || defaultApiPath(next.preset)
+  const generated = await requestSeed(deps.seedApiUrl, path, deps.fetcher)
 
   const seed = await db.transaction(async (tx) => {
     if (next.queueItemId !== null) await consumeQueueItem(tx, lb.id, next.queueItemId)

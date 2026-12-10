@@ -6,6 +6,7 @@ const paramsSchema = z.object({ key: z.string().regex(PRESET_KEY_REGEX) })
 const bodySchema = z
   .object({
     description: z.string().trim().max(500),
+    apiPath: apiPathSchema,
     color: presetColorSchema,
     isActive: z.boolean(),
   })

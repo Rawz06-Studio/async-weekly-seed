@@ -8,4 +8,10 @@ export const presetWeightsSchema = z.record(
   z.number().int().min(0),
 )
 
+export const apiPathSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .regex(/^\/[\w\-./?=&%]*$/, 'Must start with / (e.g. /api/seed/S10)')
+
 export const presetColorSchema = z.enum(PRESET_COLOR_NAMES as [string, ...string[]])

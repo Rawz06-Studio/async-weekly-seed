@@ -24,7 +24,11 @@ describe('presets (db)', () => {
   })
 
   it('ships the current presets with the migrations', async () => {
-    const keys = (await listPresets(db)).map((p) => p.key)
+    const all = await listPresets(db)
+    expect(all.find((p) => p.key === 'seed_franco_easy')!.apiPath).toBe(
+      '/api/seed/FRANCO_EASY',
+    )
+    const keys = all.map((p) => p.key)
     expect(keys).toEqual(
       expect.arrayContaining([
         'seed_s9',
@@ -42,7 +46,18 @@ describe('presets (db)', () => {
       description: 'Season 10',
       color: 'indigo',
     })
-    expect(created).toMatchObject({ key: 'seed_s10', isActive: true })
+    expect(created).toMatchObject({
+      key: 'seed_s10',
+      isActive: true,
+      apiPath: '/api/seed/S10',
+    })
+    const custom = await createPreset(db, {
+      key: 'seed_s11',
+      description: '',
+      color: 'red',
+      apiPath: '/v2/s11',
+    })
+    expect(custom.apiPath).toBe('/v2/s11')
     await expect(
       createPreset(db, { key: 'seed_s10', description: '', color: 'red' }),
     ).rejects.toMatchObject({ statusCode: 409 })
