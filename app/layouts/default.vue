@@ -95,7 +95,7 @@ onMounted(() => {
       </template>
     </UHeader>
 
-    <UMain class="flex-1">
+    <UMain class="min-h-0 flex-1">
       <UContainer class="py-10">
         <slot />
       </UContainer>
