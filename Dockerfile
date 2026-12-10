@@ -1,42 +1,26 @@
-# Base image
+# ---- Build ----
 FROM node:24-alpine AS build
-
 WORKDIR /app
-
 RUN corepack enable
 
-# Copy package files
 COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
-# Install dependencies
-RUN pnpm install
-
-# Approved builds for certain dependencies (required by pnpm v10+)
-RUN pnpm approve-builds
-
-# Copy source code
 COPY . .
+RUN pnpm build
 
-# Ensure public directory exists even if empty (avoid COPY failure)
-RUN mkdir -p public
-
-# Build the application
-RUN npm run build
-
-# Production image
+# ---- Runtime ----
 FROM node:24-alpine
-
 WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3000 \
+    NUXT_MIGRATIONS_DIR=/app/migrations
 
-# Copy built assets and necessary files
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/views ./views
-COPY --from=build /app/public ./public
+# Nitro output is self-contained (dependencies traced into .output/server/node_modules)
+COPY --from=build /app/.output ./.output
+# SQL migrations are applied automatically on boot
+COPY --from=build /app/server/database/migrations ./migrations
 
-# PostgreSQL connection details should be provided via environment variables at runtime.
-
+USER node
 EXPOSE 3000
-
-CMD ["npm", "run", "start:prod"]
+CMD ["node", ".output/server/index.mjs"]
