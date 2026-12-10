@@ -22,6 +22,7 @@ import {
   type RandomFn,
 } from './leaderboards'
 import { toSeedDto, toSeedWithScoresDto } from './mappers'
+import { errorMessage, log, since } from './logger'
 import { requestSeed, type Fetcher } from './seed-api'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -123,7 +124,11 @@ export async function rotateLeaderboard(
   lb: Leaderboard,
 ): Promise<Seed> {
   const { db, random } = deps
+  const start = Date.now()
   const next = await peekNextPreset(db, lb, random)
+  log.rotation.info(
+    `"${lb.name}": generating ${next.preset} (${next.queueItemId === null ? 'random draw, queue empty' : 'from queue'})`,
+  )
   const generated = await requestSeed(deps.seedApiUrl, next.preset, deps.fetcher)
 
   const seed = await db.transaction(async (tx) => {
@@ -140,7 +145,14 @@ export async function rotateLeaderboard(
     return created!
   })
 
-  await deps.onSeedCreated?.(lb, seed)
+  log.rotation.success(
+    `"${lb.name}": seed #${seed.id} (${seed.preset}, v${seed.version}) is live in ${since(start)} — ${seed.seedUrl}`,
+  )
+  try {
+    await deps.onSeedCreated?.(lb, seed)
+  } catch (err) {
+    log.rotation.warn(`"${lb.name}": post-rotation hook failed: ${errorMessage(err)}`)
+  }
   return seed
 }
 
@@ -163,11 +175,8 @@ export async function rotateAll(
       const seed = await rotateLeaderboard(deps, lb)
       results.push({ leaderboard: lb.name, ok: true, seedId: seed.id })
     } catch (err) {
-      results.push({
-        leaderboard: lb.name,
-        ok: false,
-        error: err instanceof Error ? err.message : String(err),
-      })
+      log.rotation.error(`"${lb.name}": rotation failed — ${errorMessage(err)}`)
+      results.push({ leaderboard: lb.name, ok: false, error: errorMessage(err) })
     }
   }
   return results

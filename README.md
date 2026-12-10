@@ -64,6 +64,15 @@ Toutes les variables sont décrites dans [`.env.example`](./.env.example). En pr
   déclaré comme Redirect URL dans l'app Discord
 - `NUXT_ADMIN_DISCORD_IDS`
 
+## Logs
+
+Chaque ligne est préfixée par sa source : `[boot]`, `[rotation]`, `[seed-api]`, `[discord]`, `[scores]`,
+`[admin]`, `[auth]`, `[http]`. Au démarrage, le serveur affiche sa configuration (sans les secrets),
+l'état de chaque leaderboard et sa file. Chaque appel à l'API de seeds est journalisé avec sa durée
+et, en cas d'échec, la cause (ECONNREFUSED, timeout, statut HTTP et début de la réponse).
+
+Niveau réglable avec `CONSOLA_LEVEL` : `3` par défaut, `4` pour voir aussi toutes les lectures.
+
 ## Déploiement
 
 L'image Docker ne contient que la sortie Nitro et les migrations :

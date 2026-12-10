@@ -26,7 +26,7 @@ describe('requestSeed', () => {
   it('fails on HTTP errors', async () => {
     await expect(
       requestSeed('https://api.test', 'seed_s9', async () => jsonResponse({}, 500)),
-    ).rejects.toThrow(/status 500/)
+    ).rejects.toThrow(/HTTP 500 after/)
   })
 
   it('fails on unexpected payloads', async () => {
@@ -50,7 +50,7 @@ describe('requestSeed network errors', () => {
       })
     }
     await expect(requestSeed('https://api.test', 'seed_s9', failing)).rejects.toThrow(
-      'Seed API unreachable (https://api.test/seed_s9): ECONNREFUSED',
+      /Seed API unreachable after [\d.]+s \(https:\/\/api.test\/seed_s9\): ECONNREFUSED/,
     )
   })
 
@@ -61,5 +61,21 @@ describe('requestSeed network errors', () => {
     await expect(requestSeed('https://api.test', 'seed_s9', failing)).rejects.toThrow(
       /within 120 s/,
     )
+  })
+})
+
+describe('requestSeed error bodies', () => {
+  it('includes the start of the error body', async () => {
+    const failing = async () =>
+      new Response('preset   seed_s10\n not found', { status: 404 })
+    await expect(requestSeed('https://api.test', 'seed_s10', failing)).rejects.toThrow(
+      /HTTP 404 .*: preset seed_s10 not found$/,
+    )
+  })
+
+  it('reports invalid JSON', async () => {
+    await expect(
+      requestSeed('https://api.test', 'seed_s9', async () => new Response('<html>')),
+    ).rejects.toThrow(/invalid JSON/)
   })
 })

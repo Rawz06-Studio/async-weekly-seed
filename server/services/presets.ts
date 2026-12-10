@@ -4,6 +4,7 @@ import type { PresetDto } from '../../shared/types'
 import type { Database } from '../database'
 import { presetQueue, presets, type Preset } from '../database/schema'
 import { ServiceError } from './errors'
+import { log } from './logger'
 import { fillQueue, listActiveLeaderboards, type RandomFn } from './leaderboards'
 
 export function toPresetDto(p: Preset): PresetDto {
@@ -52,6 +53,7 @@ export async function createPreset(
     .returning()
   if (!created)
     throw new ServiceError(409, `Preset ${presetLabel(input.key)} already exists`)
+  log.admin.info(`preset ${created.key} created (${created.color})`)
   return created
 }
 
@@ -72,9 +74,16 @@ export async function updatePreset(
     .where(eq(presets.key, key))
     .returning()
   if (!updated) throw new ServiceError(404, 'Preset not found')
+  log.admin.info(`preset ${key} updated: ${JSON.stringify(input)}`)
 
   if (input.isActive === false) {
-    await db.delete(presetQueue).where(eq(presetQueue.preset, key))
+    const removed = await db
+      .delete(presetQueue)
+      .where(eq(presetQueue.preset, key))
+      .returning({ id: presetQueue.id })
+    log.admin.info(
+      `preset ${key} hidden: ${removed.length} queued draw(s) removed, refilling queues`,
+    )
     for (const lb of await listActiveLeaderboards(db)) {
       await fillQueue(db, lb, queueSize, random)
     }

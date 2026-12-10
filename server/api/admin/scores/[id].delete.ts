@@ -1,3 +1,4 @@
+import { log } from '../../../services/logger'
 import { deleteScore } from '../../../services/scores'
 
 export default defineEventHandler(async (event) => {
@@ -6,6 +7,6 @@ export default defineEventHandler(async (event) => {
   if (!(await deleteScore(useDb(), id))) {
     throw createError({ statusCode: 404, message: 'Score not found' })
   }
-  console.info(`[admin] ${admin.username} deleted score #${id}`)
+  log.admin.info(`${admin.username} deleted score #${id}`)
   return { ok: true }
 })
