@@ -1,5 +1,6 @@
 import { isFrancoPreset } from '../../shared/utils/presets'
 import type { FrancoOption } from '../../shared/types'
+import { log, since } from './logger'
 
 export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>
 
@@ -28,10 +29,44 @@ function assertSeedPayload(value: unknown): asserts value is SeedPayload {
   }
 }
 
+/** "fetch failed" alone says nothing: surface the network cause (ECONNREFUSED, timeout…). */
+function describeNetworkError(err: unknown): string {
+  const e = err as {
+    name?: string
+    message?: string
+    cause?: { code?: string; message?: string }
+  }
+  if (e?.name === 'TimeoutError') return 'no answer within 120 s'
+  return e?.cause?.code || e?.cause?.message || e?.message || String(err)
+}
+
 async function getJson(fetcher: Fetcher, url: string): Promise<unknown> {
-  const res = await fetcher(url, { signal: AbortSignal.timeout(120_000) })
-  if (!res.ok) throw new Error(`Seed API responded with status ${res.status} (${url})`)
-  return res.json()
+  const start = Date.now()
+  log.seedApi.info(`GET ${url}`)
+  let res: Response
+  try {
+    res = await fetcher(url, { signal: AbortSignal.timeout(120_000) })
+  } catch (err) {
+    throw new Error(
+      `Seed API unreachable after ${since(start)} (${url}): ${describeNetworkError(err)}`,
+      { cause: err },
+    )
+  }
+  if (!res.ok) {
+    const body = (await res.text().catch(() => ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 300)
+    throw new Error(
+      `Seed API answered HTTP ${res.status} after ${since(start)} (${url})${body ? `: ${body}` : ''}`,
+    )
+  }
+  log.seedApi.info(`HTTP ${res.status} in ${since(start)} (${url})`)
+  try {
+    return await res.json()
+  } catch {
+    throw new Error(`Seed API returned invalid JSON (${url})`)
+  }
 }
 
 /** Asks the seed generation API for a new seed of the given preset. */

@@ -17,6 +17,9 @@ importers:
       '@nuxt/ui':
         specifier: ^4.13.2
         version: 4.13.2(aa8457c0e6e0a642b4de31489ea4fee8)
+      consola:
+        specifier: ^3.4.2
+        version: 3.4.2
       croner:
         specifier: ^11.1.0
         version: 11.1.0

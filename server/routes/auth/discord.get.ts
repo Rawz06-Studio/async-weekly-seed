@@ -1,5 +1,7 @@
 import type { H3Event } from 'h3'
 
+import { log } from '../../services/logger'
+
 interface DiscordUser {
   id: string
   username: string
@@ -28,12 +30,15 @@ export default defineOAuthDiscordEventHandler({
       },
       loggedInAt: Date.now(),
     })
+    log.auth.info(
+      `${user.username} (${user.id}) logged in${isAdminId(user.id) ? ' as admin' : ''}`,
+    )
     const redirect = getCookie(event, 'auth_redirect')
     deleteCookie(event, 'auth_redirect')
     return sendRedirect(event, safeRedirect(redirect))
   },
   onError(requestEvent, error) {
-    console.error('[auth] Discord OAuth error', error)
+    log.auth.error(`Discord login failed: ${error.message}`, error.data ?? '')
     return sendRedirect(requestEvent as unknown as H3Event, '/?auth_error=1')
   },
 })

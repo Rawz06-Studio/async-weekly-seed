@@ -57,5 +57,12 @@ describe('formatters (Europe/Paris)', () => {
     expect(apiErrorMessage({ data: { message: 'Nope' } })).toBe('Nope')
     expect(apiErrorMessage(new Error('Boom'))).toBe('Boom')
     expect(apiErrorMessage(null)).toBe('Something went wrong')
+    expect(
+      apiErrorMessage({
+        statusCode: 502,
+        data: '<html>Bad Gateway</html>',
+        message: 'x',
+      }),
+    ).toMatch(/did not answer/)
   })
 })

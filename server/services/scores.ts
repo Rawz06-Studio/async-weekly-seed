@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm'
-import { parseTimeInput } from '../../shared/utils/time'
+import { parseTimeInput, formatTime } from '../../shared/utils/time'
 import type { Database } from '../database'
 import { scores, seeds, type Score } from '../database/schema'
 import { ServiceError } from './errors'
+import { log } from './logger'
 
 export interface Player {
   discordId: string
@@ -55,6 +56,10 @@ export async function submitScore(
       set: { ...values, updatedAt: new Date() },
     })
     .returning()
+  const updated = score!.updatedAt.getTime() - score!.createdAt.getTime() > 1000
+  log.scores.info(
+    `seed #${seedId}: ${player.name} (${player.discordId}) ${updated ? 'updated' : 'submitted'} ${formatTime(time)}`,
+  )
   return score!
 }
 
@@ -64,6 +69,7 @@ export async function withdrawScore(db: Database, seedId: number, discordId: str
     .delete(scores)
     .where(and(eq(scores.seedId, seedId), eq(scores.discordId, discordId)))
     .returning({ id: scores.id })
+  if (deleted.length) log.scores.info(`seed #${seedId}: player ${discordId} withdrew`)
   return deleted.length > 0
 }
 

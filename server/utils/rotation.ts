@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { presets } from '../database/schema'
 import { buildSeedEmbed, parseList, postToWebhooks } from '../services/discord'
 import { nextRotation } from '../services/schedule'
+import { log } from '../services/logger'
 import type { RotationDeps } from '../services/seeds'
 
 export function useNextRotation(from = new Date()): Date {
@@ -18,10 +19,10 @@ export function useRotationDeps(): RotationDeps {
     seedApiUrl: config.seedApiUrl,
     queueSize: Number(config.presetQueueSize),
     onSeedCreated: async (lb, seed) => {
-      console.info(
-        `[rotation] "${lb.name}" → seed #${seed.id} (${seed.preset}) ${seed.seedUrl}`,
-      )
-      if (webhooks.length === 0) return
+      if (webhooks.length === 0) {
+        log.discord.info('no webhook configured, nothing to notify')
+        return
+      }
       const [preset] = await useDb()
         .select({ color: presets.color })
         .from(presets)
@@ -34,8 +35,10 @@ export function useRotationDeps(): RotationDeps {
         appUrl: config.public.appUrl || undefined,
       })
       const failures = await postToWebhooks(webhooks, payload)
-      for (const f of failures)
-        console.warn(`[discord] webhook failed for "${lb.name}": ${f}`)
+      for (const f of failures) log.discord.warn(`"${lb.name}": webhook failed — ${f}`)
+      log.discord.info(
+        `"${lb.name}": notified ${webhooks.length - failures.length}/${webhooks.length} webhook(s)`,
+      )
     },
   }
 }

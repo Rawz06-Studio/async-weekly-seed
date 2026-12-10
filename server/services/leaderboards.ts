@@ -8,6 +8,7 @@ import type { LeaderboardRulesetsDto } from '../../shared/types'
 import type { Database } from '../database'
 import { leaderboards, presetQueue, presets, type Leaderboard } from '../database/schema'
 import { ServiceError } from './errors'
+import { log } from './logger'
 
 export type RandomFn = () => number
 
@@ -130,13 +131,19 @@ export async function fillQueue(
   if (missing <= 0) return 0
   const weights = await drawableWeights(db, lb)
   // Nothing visible to draw from: leave the queue short rather than fail
-  if (Object.keys(weights).length === 0) return 0
+  if (Object.keys(weights).length === 0) {
+    log.rotation.warn(
+      `"${lb.name}": no visible preset has a weight, queue left at ${count}/${size}`,
+    )
+    return 0
+  }
   await db.insert(presetQueue).values(
     Array.from({ length: missing }, () => ({
       leaderboardId: lb.id,
       preset: weightedRandom(weights, random),
     })),
   )
+  log.rotation.info(`"${lb.name}": queue topped up with ${missing} draw(s)`)
   return missing
 }
 
