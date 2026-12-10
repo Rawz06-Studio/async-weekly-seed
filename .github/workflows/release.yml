@@ -22,5 +22,5 @@ jobs:
       packages: write   # Nécessaire pour Docker/Maven/NPM
     with:
       image_name: async-weekly-seed
-      dokploy_app_id: 0AERb2Ga212nnBVmepO7I
+      dokploy_app_id: f1OlMNlHpdc5l-5TqWTEC
     secrets: inherit
