@@ -7,6 +7,7 @@ import {
   getQueue,
   updateLeaderboard,
 } from '../server/services/leaderboards'
+import { updatePreset } from '../server/services/presets'
 import { submitScore } from '../server/services/scores'
 import {
   getActiveSeed,
@@ -55,6 +56,13 @@ describe('seed rotation', () => {
     )
   })
 
+  it("calls the preset's configured API path", async () => {
+    const api = fakeSeedApi()
+    await updatePreset(db, 'seed_s9', { apiPath: '/custom/s9' }, 3)
+    await rotateLeaderboard({ ...deps, fetcher: api }, lb)
+    expect(api.calls).toEqual(['https://api.test/custom/s9'])
+  })
+
   it('closes the previous seed and keeps its scores in the archives', async () => {
     const first = await rotateLeaderboard(deps, lb)
     await submitScore(db, first.id, player('1'), { time: '1:30:00' })
@@ -99,7 +107,7 @@ describe('seed rotation', () => {
 
     const api = fakeSeedApi()
     const fetcher = async (url: string) =>
-      url.endsWith('seed_tot') ? jsonResponse({}, 500) : api(url)
+      url.endsWith('/api/seed/TOT') ? jsonResponse({}, 500) : api(url)
     const results = await rotateAll({ ...deps, fetcher })
 
     expect(results.map((r) => [r.leaderboard, r.ok])).toEqual([

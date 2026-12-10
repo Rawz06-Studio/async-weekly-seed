@@ -83,6 +83,8 @@ export interface PresetDto {
   key: string
   label: string
   description: string
+  /** Path called on the seed API, e.g. `/api/seed/S10` */
+  apiPath: string
   color: string
   isActive: boolean
 }

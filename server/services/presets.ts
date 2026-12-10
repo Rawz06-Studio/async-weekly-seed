@@ -5,6 +5,7 @@ import type { Database } from '../database'
 import { presetQueue, presets, type Preset } from '../database/schema'
 import { ServiceError } from './errors'
 import { log } from './logger'
+import { defaultApiPath } from './seed-api'
 import { fillQueue, listActiveLeaderboards, type RandomFn } from './leaderboards'
 
 export function toPresetDto(p: Preset): PresetDto {
@@ -12,6 +13,7 @@ export function toPresetDto(p: Preset): PresetDto {
     key: p.key,
     label: presetLabel(p.key),
     description: p.description,
+    apiPath: p.apiPath,
     color: p.color,
     isActive: p.isActive,
   }
@@ -44,11 +46,11 @@ export async function assertPresetsExist(db: Database, keys: string[]): Promise<
 
 export async function createPreset(
   db: Database,
-  input: { key: string; description: string; color: string },
+  input: { key: string; description: string; color: string; apiPath?: string },
 ): Promise<Preset> {
   const [created] = await db
     .insert(presets)
-    .values(input)
+    .values({ ...input, apiPath: input.apiPath || defaultApiPath(input.key) })
     .onConflictDoNothing({ target: presets.key })
     .returning()
   if (!created)
@@ -64,7 +66,7 @@ export async function createPreset(
 export async function updatePreset(
   db: Database,
   key: string,
-  input: Partial<Pick<Preset, 'description' | 'color' | 'isActive'>>,
+  input: Partial<Pick<Preset, 'description' | 'color' | 'isActive' | 'apiPath'>>,
   queueSize: number,
   random?: RandomFn,
 ): Promise<Preset> {

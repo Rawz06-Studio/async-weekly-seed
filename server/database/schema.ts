@@ -19,6 +19,8 @@ export const presets = pgTable('presets', {
   /** e.g. `seed_s9`; also the path called on the seed API */
   key: text('key').primaryKey(),
   description: text('description').notNull().default(''),
+  /** Path called on the seed API, appended to NUXT_SEED_API_URL (e.g. `/api/seed/S10`) */
+  apiPath: text('api_path').notNull().default(''),
   /** Name of a colour from PRESET_COLORS */
   color: text('color').notNull().default('sky'),
   /** Hidden presets are never drawn and are left out of the leaderboard editor */

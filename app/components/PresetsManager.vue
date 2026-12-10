@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { PresetDto } from '#shared/types'
+import type { PresetFormValue } from './PresetForm.vue'
 
 const emit = defineEmits<{ changed: [] }>()
 
@@ -48,7 +49,7 @@ const toggle = (preset: PresetDto) =>
       : `${preset.label} is visible again`,
   )
 
-async function create(body: { key: string; description: string; color: string }) {
+async function create(body: PresetFormValue) {
   if (
     await run(
       'create',
@@ -60,7 +61,7 @@ async function create(body: { key: string; description: string; color: string })
   }
 }
 
-async function save(body: { key: string; description: string; color: string }) {
+async function save(body: PresetFormValue) {
   const preset = editing.value
   if (!preset) return
   const ok = await run(
@@ -68,7 +69,7 @@ async function save(body: { key: string; description: string; color: string }) {
     () =>
       $fetch(`/api/admin/presets/${preset.key}`, {
         method: 'PATCH',
-        body: { description: body.description, color: body.color },
+        body: { description: body.description, color: body.color, apiPath: body.apiPath },
       }),
     `${preset.label} saved`,
   )
@@ -104,6 +105,9 @@ async function save(body: { key: string; description: string; color: string }) {
         <PresetBadge :preset="preset.key" class="w-36 justify-center" />
         <p class="min-w-48 flex-1 text-sm text-muted">
           {{ preset.description || '—' }}
+          <span class="mt-1 block font-mono text-xs text-dimmed"
+            >GET {{ preset.apiPath }}</span
+          >
         </p>
         <div class="flex items-center gap-2">
           <USwitch
