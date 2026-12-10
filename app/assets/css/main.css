@@ -1,0 +1,36 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/cinzel';
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+@source '../../../shared';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Cinzel Variable', ui-serif, Georgia, serif;
+}
+
+:root {
+  --body-bg: #faf7f0;
+  --body-glow: radial-gradient(ellipse 80% 40% at 50% -5%, #fef3c7 0%, transparent 70%);
+  --gold-stop: rgb(180 83 9 / 0.45);
+  --ui-bg: var(--body-bg);
+}
+
+.dark {
+  --body-bg: #0d0e1a;
+  --body-glow: radial-gradient(ellipse 80% 40% at 50% -5%, #1e1040 0%, transparent 70%);
+  --gold-stop: rgb(217 119 6 / 0.5);
+  --ui-bg: var(--body-bg);
+}
+
+body {
+  background-color: var(--body-bg);
+  background-image: var(--body-glow);
+  background-repeat: no-repeat;
+}
+
+.gold-line {
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--gold-stop), transparent);
+}

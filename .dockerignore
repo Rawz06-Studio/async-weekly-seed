@@ -1,6 +1,7 @@
 node_modules
-dist
-database.sqlite
+.nuxt
+.output
+coverage
 .env
-pnpm-debug.log
-npm-debug.log
+*.log
+.git
