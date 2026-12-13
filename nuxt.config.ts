@@ -41,6 +41,13 @@ export default defineNuxtConfig({
     adminDiscordIds: '',
     /** Disable the cron + startup seeding (useful for local UI work) */
     disableScheduler: false,
+    /** Sliding login lifetime: a session unused for this many days is logged out */
+    sessionMaxAgeDays: 30,
+    session: {
+      // Persistent cookie (otherwise the browser drops it on close). Kept long: the real
+      // idle limit is sessionMaxAgeDays, checked by server/middleware/session.ts.
+      cookie: { maxAge: 60 * 60 * 24 * 400 },
+    },
     oauth: {
       discord: { clientId: '', clientSecret: '' },
     },

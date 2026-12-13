@@ -18,7 +18,7 @@ export default defineOAuthDiscordEventHandler({
   async onSuccess(requestEvent, { user }: { user: DiscordUser }) {
     // nuxt-auth-utils types the event for the upcoming h3 v2; at runtime it is the h3 v1 event.
     const event = requestEvent as unknown as H3Event
-    await setUserSession(event, {
+    await replaceUserSession(event, {
       user: {
         discordId: user.id,
         username: user.username,
@@ -29,6 +29,7 @@ export default defineOAuthDiscordEventHandler({
         isAdmin: isAdminId(user.id),
       },
       loggedInAt: Date.now(),
+      refreshedAt: Date.now(),
     })
     log.auth.info(
       `${user.username} (${user.id}) logged in${isAdminId(user.id) ? ' as admin' : ''}`,

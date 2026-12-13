@@ -29,7 +29,8 @@ Au démarrage, le serveur applique les migrations, crée le leaderboard « Weekl
 vide, remplit la file de presets et génère une seed pour chaque leaderboard qui n'en a pas.
 
 Sans app Discord en local, `/auth/dev-login?id=1000&name=Link` connecte un faux utilisateur
-(admin si l'ID est dans `NUXT_ADMIN_DISCORD_IDS`). Cette route n'existe qu'en `pnpm dev`.
+(admin si l'ID est dans `NUXT_ADMIN_DISCORD_IDS`). Cette route n'existe qu'en `pnpm dev`. Ajouter
+`&idleDays=31` simule une session inutilisée depuis 31 jours.
 
 | Commande           | Rôle                                                       |
 | ------------------ | ---------------------------------------------------------- |
@@ -63,6 +64,14 @@ Toutes les variables sont décrites dans [`.env.example`](./.env.example). En pr
 - `NUXT_OAUTH_DISCORD_CLIENT_ID` / `NUXT_OAUTH_DISCORD_CLIENT_SECRET`, avec `https://<domaine>/auth/discord`
   déclaré comme Redirect URL dans l'app Discord
 - `NUXT_ADMIN_DISCORD_IDS`
+
+## Sessions
+
+La session est un cookie chiffré avec `NUXT_APP_SECRET` (rien en base) : elle survit aux
+redémarrages et aux déploiements tant que ce secret ne change pas. Elle reste valide tant que le
+joueur revient au moins une fois tous les `NUXT_SESSION_MAX_AGE_DAYS` jours (30 par défaut) : le
+cookie est ré-émis au plus une fois par jour pendant les visites, ce qui repousse l'échéance. Au
+passage, le statut admin est recalculé depuis `NUXT_ADMIN_DISCORD_IDS`.
 
 ## Logs
 
