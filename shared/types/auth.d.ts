@@ -6,6 +6,11 @@ declare module '#auth-utils' {
     avatarUrl: string | null
     isAdmin: boolean
   }
+
+  interface UserSession {
+    loggedInAt?: number
+    refreshedAt?: number
+  }
 }
 
 export {}
